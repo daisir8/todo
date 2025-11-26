@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>吾日三省吾身</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #ffb6c1;
+            --secondary-color: #b4e4ff;
+            --text-color: #333;
+            --bg-color: #fff;
+            --todo-bg: #f9f7f7;
+            --calendar-bg: #f0f8ff;
+            --border-color: #e0e0e0;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --completed-color: #a0a0a0;
+        }
+
+        .dark-mode {
+            --primary-color: #c44569;
+            --secondary-color: #546de5;
+            --text-color: #e0e0e0;
+            --bg-color: #2d3436;
+            --todo-bg: #3c3f41;
+            --calendar-bg: #2c3e50;
+            --border-color: #4a4a4a;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --completed-color: #7a7a7a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+            padding: 20px;
+            background-image: linear-gradient(to bottom right, var(--secondary-color), var(--primary-color));
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        .dark-mode .header {
+            background-color: rgba(45, 52, 54, 0.8);
+        }
+
+        .title-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        h1:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        .dark-mode h1:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .edit-icon {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .edit-icon:hover {
+            transform: scale(1.2);
+        }
+
+        .theme-toggle {
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 30px;
+            width: 60px;
+            height: 30px;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5px;
+        }
+
+        .theme-toggle i {
+            font-size: 14px;
+            color: white;
+        }
+
+        .toggle-circle {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s ease;
+        }
+
+        .dark-mode .toggle-circle {
+            transform: translateX(30px);
+        }
+
+        .content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .todo-section, .calendar-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: var(--todo-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .calendar-section {
+            background-color: var(--calendar-bg);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .todo-input-container {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .todo-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px 0 0 10px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .todo-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 0 10px 10px 0;
+            padding: 0 20px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .add-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .todo-list {
+            list-style-type: none;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            cursor: move;
+        }
+
+        .dark-mode .todo-item {
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .todo-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .todo-checkbox {
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .todo-text {
+            flex: 1;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .completed .todo-text {
+            text-decoration: line-through;
+            color: var(--completed-color);
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .color-picker, .highlight-picker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .color-picker:hover, .highlight-picker:hover {
+            transform: scale(1.2);
+        }
+
+        .color-options, .highlight-options {
+            display: none;
+            position: absolute;
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: var(--shadow);
+            z-index: 10;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: 150px;
+        }
+
+        .color-option, .highlight-option {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .color-option:hover, .highlight-option:hover {
+            transform: scale(1.2);
+            border-color: var(--text-color);
+        }
+
+        .calendar {
+            width: 100%;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-nav:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .calendar-month {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .calendar-weekdays, .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-weekdays div {
+            text-align: center;
+            font-weight: 600;
+            padding: 10px 0;
+            color: var(--primary-color);
+        }
+
+        .calendar-days div {
+            text-align: center;
+            padding: 12px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-days div:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .current-day {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .other-month {
+            color: var(--completed-color);
+        }
+
+        .dragging {
+            opacity: 0.6;
+            transform: rotate(5deg);
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .todo-section, .calendar-section {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title-container">
+                <h1 id="page-title" contenteditable="false">吾日三省吾身</h1>
+                <i class="fas fa-edit edit-icon" id="edit-title"></i>
+            </div>
+            <button class="theme-toggle" id="theme-toggle">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+                <div class="toggle-circle"></div>
+            </button>
+        </div>
+
+        <div class="content">
+            <div class="todo-section">
+                <h2 class="section-title"><i class="fas fa-tasks"></i> 今日待办</h2>
+                <div class="todo-input-container">
+                    <input type="text" class="todo-input" id="todo-input" placeholder="添加新的待办事项...">
+                    <button class="add-btn" id="add-todo"><i class="fas fa-plus"></i></button>
+                </div>
+                <ul class="todo-list" id="todo-list">
+                    <!-- 待办事项将在这里动态添加 -->
+                </ul>
+            </div>
+
+            <div class="calendar-section">
+                <h2 class="section-title"><i class="fas fa-calendar-alt"></i> 日历</h2>
+                <div class="calendar">
+                    <div class="calendar-header">
+                        <button class="calendar-nav" id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <div class="calendar-month" id="current-month">2023年10月</div>
+                        <button class="calendar-nav" id="next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="calendar-weekdays">
+                        <div>日</div>
+                        <div>一</div>
+                        <div>二</div>
+                        <div>三</div>
+                        <div>四</div>
+                        <div>五</div>
+                        <div>六</div>
+                    </div>
+                    <div class="calendar-days" id="calendar-days">
+                        <!-- 日历天数将在这里动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const themeToggle = document.getElementById('theme-toggle');
+        const editTitleBtn = document.getElementById('edit-title');
+        const pageTitle = document.getElementById('page-title');
+        const todoInput = document.getElementById('todo-input');
+        const addTodoBtn = document.getElementById('add-todo');
+        const todoList = document.getElementById('todo-list');
+        const currentMonthElement = document.getElementById('current-month');
+        const calendarDays = document.getElementById('calendar-days');
+        const prevMonthBtn = document.getElementById('prev-month');
+        const nextMonthBtn = document.getElementById('next-month');
+
+        // 当前日期
+        let currentDate = new Date();
+        let currentMonth = currentDate.getMonth();
+        let currentYear = currentDate.getFullYear();
+
+        // 颜色选项
+        const textColors = [
+            '#333333', '#e74c3c', '#3498db', '#2ecc71', 
+            '#f39c12', '#9b59b6', '#1abc9c', '#e67e22'
+        ];
+        
+        const highlightColors = [
+            'transparent', '#ffeb3b', '#a5d6a7', '#81d4fa', 
+            '#f48fb1', '#ce93d8', '#ffcc80', '#b0bec5'
+        ];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTodos();
+            generateCalendar(currentYear, currentMonth);
+            setupEventListeners();
+        });
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 主题切换
+            themeToggle.addEventListener('click', toggleTheme);
+            
+            // 编辑标题
+            editTitleBtn.addEventListener('click', function() {
+                const isEditable = pageTitle.getAttribute('contenteditable') === 'true';
+                if (isEditable) {
+                    pageTitle.setAttribute('contenteditable', 'false');
+                    editTitleBtn.classList.remove('fa-save');
+                    editTitleBtn.classList.add('fa-edit');
+                    saveTitle();
+                } else {
+                    pageTitle.setAttribute('contenteditable', 'true');
+                    pageTitle.focus();
+                    editTitleBtn.classList.remove('fa-edit');
+                    editTitleBtn.classList.add('fa-save');
+                }
+            });
+            
+            // 添加待办事项
+            addTodoBtn.addEventListener('click', addTodo);
+            todoInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addTodo();
+                }
+            });
+            
+            // 日历导航
+            prevMonthBtn.addEventListener('click', function() {
+                currentMonth--;
+                if (currentMonth < 0) {
+                    currentMonth = 11;
+                    currentYear--;
+                }
+                generateCalendar(currentYear, currentMonth);
+            });
+            
+            nextMonthBtn.addEventListener('click', function() {
+                currentMonth++;
+                if (currentMonth > 11) {
+                    currentMonth = 0;
+                    currentYear++;
+                }
+                generateCalendar(currentYear, currentMonth);
+            });
+        }
+
+        // 切换主题
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+        }
+
+        // 保存标题
+        function saveTitle() {
+            localStorage.setItem('pageTitle', pageTitle.textContent);
+        }
+
+        // 添加待办事项
+        function addTodo() {
+            const todoText = todoInput.value.trim();
+            if (todoText === '') return;
+            
+            const todo = {
+                id: Date.now(),
+                text: todoText,
+                completed: false,
+                color: '#333333',
+                highlight: 'transparent',
+                position: document.querySelectorAll('.todo-item').length
+            };
+            
+            saveTodo(todo);
+            renderTodoItem(todo);
+            todoInput.value = '';
+        }
+
+        // 保存待办事项到本地存储
+        function saveTodo(todo) {
+            const todos = getTodos();
+            todos.push(todo);
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        // 获取所有待办事项
+        function getTodos() {
+            return JSON.parse(localStorage.getItem('todos')) || [];
+        }
+
+        // 加载待办事项
+        function loadTodos() {
+            const todos = getTodos();
+            // 按位置排序
+            todos.sort((a, b) => a.position - b.position);
+            
+            // 将已完成的放到最后
+            const incompleteTodos = todos.filter(todo => !todo.completed);
+            const completeTodos = todos.filter(todo => todo.completed);
+            
+            const sortedTodos = [...incompleteTodos, ...completeTodos];
+            
+            sortedTodos.forEach(todo => {
+                renderTodoItem(todo);
+            });
+        }
+
+        // 渲染待办事项
+        function renderTodoItem(todo) {
+            const li = document.createElement('li');
+            li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+            li.setAttribute('data-id', todo.id);
+            li.draggable = true;
+            
+            li.innerHTML = `
+                <input type="checkbox" class="todo-checkbox" ${todo.completed ? 'checked' : ''}>
+                <span class="todo-text" style="color: ${todo.color}; background-color: ${todo.highlight}">${todo.text}</span>
+                <div class="todo-actions">
+                    <div class="color-picker" style="background-color: ${todo.color}"></div>
+                    <div class="highlight-picker" style="background-color: ${todo.highlight}; border: 1px solid #ccc"></div>
+                    <i class="fas fa-trash delete-todo"></i>
+                </div>
+                <div class="color-options">
+                    ${textColors.map(color => `<div class="color-option" style="background-color: ${color}" data-color="${color}"></div>`).join('')}
+                </div>
+                <div class="highlight-options">
+                    ${highlightColors.map(color => `<div class="highlight-option" style="background-color: ${color}" data-highlight="${color}"></div>`).join('')}
+                </div>
+            `;
+            
+            // 添加事件监听器
+            const checkbox = li.querySelector('.todo-checkbox');
+            const colorPicker = li.querySelector('.color-picker');
+            const highlightPicker = li.querySelector('.highlight-picker');
+            const deleteBtn = li.querySelector('.delete-todo');
+            const colorOptions = li.querySelector('.color-options');
+            const highlightOptions = li.querySelector('.highlight-options');
+            
+            checkbox.addEventListener('change', function() {
+                toggleTodoComplete(todo.id, this.checked);
+                if (this.checked) {
+                    li.classList.add('completed');
+                    // 移动到列表底部
+                    todoList.appendChild(li);
+                } else {
+                    li.classList.remove('completed');
+                    // 移动到未完成项的最后
+                    const incompleteItems = Array.from(todoList.querySelectorAll('.todo-item:not(.completed)'));
+                    if (incompleteItems.length > 0) {
+                        todoList.insertBefore(li, incompleteItems[incompleteItems.length - 1].nextSibling);
+                    } else {
+                        todoList.prepend(li);
+                    }
+                }
+                updateTodoPositions();
+            });
+            
+            colorPicker.addEventListener('click', function() {
+                colorOptions.style.display = colorOptions.style.display === 'flex' ? 'none' : 'flex';
+                highlightOptions.style.display = 'none';
+            });
+            
+            highlightPicker.addEventListener('click', function() {
+                highlightOptions.style.display = highlightOptions.style.display === 'flex' ? 'none' : 'flex';
+                colorOptions.style.display = 'none';
+            });
+            
+            // 颜色选项点击事件
+            colorOptions.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const color = this.getAttribute('data-color');
+                    li.querySelector('.todo-text').style.color = color;
+                    updateTodoColor(todo.id, color);
+                    colorOptions.style.display = 'none';
+                    colorPicker.style.backgroundColor = color;
+                });
+            });
+            
+            // 高亮选项点击事件
+            highlightOptions.querySelectorAll('.highlight-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const highlight = this.getAttribute('data-highlight');
+                    li.querySelector('.todo-text').style.backgroundColor = highlight;
+                    updateTodoHighlight(todo.id, highlight);
+                    highlightOptions.style.display = 'none';
+                    highlightPicker.style.backgroundColor = highlight;
+                });
+            });
+            
+            deleteBtn.addEventListener('click', function() {
+                deleteTodo(todo.id);
+                li.remove();
+            });
+            
+            // 拖动排序
+            li.addEventListener('dragstart', function() {
+                this.classList.add('dragging');
+            });
+            
+            li.addEventListener('dragend', function() {
+                this.classList.remove('dragging');
+                updateTodoPositions();
+            });
+            
+            todoList.appendChild(li);
+            
+            // 关闭颜色选择器当点击其他地方时
+            document.addEventListener('click', function(e) {
+                if (!li.contains(e.target)) {
+                    colorOptions.style.display = 'none';
+                    highlightOptions.style.display = 'none';
+                }
+            });
+        }
+
+        // 切换待办事项完成状态
+        function toggleTodoComplete(id, completed) {
+            const todos = getTodos();
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = completed;
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }
+        }
+
+        // 更新待办事项颜色
+        function updateTodoColor(id, color) {
+            const todos = getTodos();
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.color = color;
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }
+        }
+
+        // 更新待办事项高亮
+        function updateTodoHighlight(id, highlight) {
+            const todos = getTodos();
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.highlight = highlight;
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }
+        }
+
+        // 删除待办事项
+        function deleteTodo(id) {
+            const todos = getTodos();
+            const updatedTodos = todos.filter(t => t.id !== id);
+            localStorage.setItem('todos', JSON.stringify(updatedTodos));
+        }
+
+        // 更新待办事项位置
+        function updateTodoPositions() {
+            const todos = getTodos();
+            const todoItems = document.querySelectorAll('.todo-item');
+            
+            todoItems.forEach((item, index) => {
+                const id = parseInt(item.getAttribute('data-id'));
+                const todo = todos.find(t => t.id === id);
+                if (todo) {
+                    todo.position = index;
+                }
+            });
+            
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        // 生成日历
+        function generateCalendar(year, month) {
+            // 更新月份显示
+            const monthNames = ["一月", "二月", "三月", "四月", "五月", "六月", 
+                               "七月", "八月", "九月", "十月", "十一月", "十二月"];
+            currentMonthElement.textContent = `${year}年${monthNames[month]}`;
+            
+            // 清空日历
+            calendarDays.innerHTML = '';
+            
+            // 获取月份的第一天和最后一天
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            
+            // 获取第一天是星期几（0是星期日）
+            const firstDayIndex = firstDay.getDay();
+            
+            // 获取上个月的最后几天
+            const prevLastDay = new Date(year, month, 0).getDate();
+            
+            // 生成上个月的日期
+            for (let i = firstDayIndex; i > 0; i--) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'other-month';
+                dayElement.textContent = prevLastDay - i + 1;
+                calendarDays.appendChild(dayElement);
+            }
+            
+            // 生成当前月的日期
+            const today = new Date();
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dayElement = document.createElement('div');
+                if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                    dayElement.className = 'current-day';
+                }
+                dayElement.textContent = i;
+                calendarDays.appendChild(dayElement);
+            }
+            
+            // 计算还需要添加多少下个月的日期
+            const totalCells = 42; // 6行x7列
+            const nextDays = totalCells - (firstDayIndex + daysInMonth);
+            
+            // 生成下个月的日期
+            for (let i = 1; i <= nextDays; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'other-month';
+                dayElement.textContent = i;
+                calendarDays.appendChild(dayElement);
+            }
+        }
+
+        // 拖动排序功能
+        todoList.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            const afterElement = getDragAfterElement(todoList, e.clientY);
+            const dragging = document.querySelector('.dragging');
+            if (afterElement == null) {
+                todoList.appendChild(dragging);
+            } else {
+                todoList.insertBefore(dragging, afterElement);
+            }
+        });
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.todo-item:not(.dragging)')];
+            
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // 检查保存的主题和标题
+        window.addEventListener('load', function() {
+            // 加载保存的主题
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+            
+            // 加载保存的标题
+            const savedTitle = localStorage.getItem('pageTitle');
+            if (savedTitle) {
+                pageTitle.textContent = savedTitle;
+            }
+        });
+    </script>
+</body>
+</html>
